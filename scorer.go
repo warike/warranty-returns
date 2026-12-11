@@ -26,21 +26,21 @@ const (
 // choice, or holds "true"/"false" examples for yes/no. Levels is the ordered
 // scale for a score, lowest first.
 type Question struct {
-	ID           string
-	Kind         Kind
-	Instructions string
-	Criteria     map[string]string
-	Levels       []string
+	ID           string            `json:"id"`
+	Kind         Kind              `json:"kind"`
+	Instructions string            `json:"instructions"`
+	Criteria     map[string]string `json:"criteria,omitempty"`
+	Levels       []string          `json:"levels,omitempty"`
 }
 
 // Answer is a probability per allowed answer. Yes for yes/no; Pick and Probs
 // for choice; Score (0 to len(Levels)-1) and Probs by level index for score.
 type Answer struct {
-	Kind  Kind
-	Yes   float64
-	Pick  string
-	Score float64
-	Probs map[string]float64
+	Kind  Kind               `json:"kind"`
+	Yes   float64            `json:"yes"`
+	Pick  string             `json:"pick,omitempty"`
+	Score float64            `json:"score"`
+	Probs map[string]float64 `json:"probs,omitempty"`
 }
 
 // Scorer calls a decision-model API. Jev and Clef share the request and
@@ -53,6 +53,10 @@ type Scorer struct {
 	model    string
 	envelope bool
 	client   *http.Client
+
+	// LastInputTokens is the input token count the last answered call
+	// reported, 0 when the API reports none.
+	LastInputTokens int
 }
 
 // Jev returns a scorer for TypeSafe's hosted API.
@@ -104,6 +108,9 @@ type wireAnswer struct {
 
 type wireResponse struct {
 	Answers map[string]wireAnswer `json:"answers"`
+	Usage   struct {
+		InputTokens int `json:"input_tokens"`
+	} `json:"usage"`
 }
 
 type cloudflareEnvelope struct {
@@ -169,6 +176,7 @@ func (s *Scorer) Score(ctx context.Context, state string, qs []Question) (map[st
 	if err := json.Unmarshal(raw, &wr); err != nil {
 		return nil, fmt.Errorf("%s: body: %w", s.Name, err)
 	}
+	s.LastInputTokens = wr.Usage.InputTokens
 
 	out := make(map[string]Answer, len(qs))
 	for _, q := range qs {

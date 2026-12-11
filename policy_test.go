@@ -56,8 +56,8 @@ func TestLevelName(t *testing.T) {
 		{4.6, "?"},
 	}
 	for _, tc := range cases {
-		if got := levelName(Answer{Kind: KindScore, Score: tc.score}); got != tc.want {
-			t.Errorf("levelName(%v) = %q, want %q", tc.score, got, tc.want)
+		if got := levelIn(questions[2].Levels, Answer{Kind: KindScore, Score: tc.score}); got != tc.want {
+			t.Errorf("levelIn(%v) = %q, want %q", tc.score, got, tc.want)
 		}
 	}
 }

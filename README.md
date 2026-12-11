@@ -44,8 +44,10 @@ closed: a bad model response costs a read, never a payment.
 |---|---|
 | `scorer.go` | HTTP client. Jev and Clef share one request and one response shape; only the URL, the auth header and Cloudflare's response envelope differ. |
 | `policy.go` | The three questions, the thresholds, the decision. |
-| `main.go` | Five sample returns, one table per return, one row per model. |
+| `main.go` | Five sample returns, one table per return, one row per model; `-desk`, `-repeat` and `-out` choose the records, add timed calls and write every call as JSON. |
+| `produce.go` | The fresh-produce desk: five arrival claims, its three questions and its policy. See [`data/fresh-produce/`](data/fresh-produce/README.md). |
 | `policy_test.go` | Policy table tests and a fake HTTP server for the client. No network. |
+| `produce_test.go` | The fresh-produce policy, its records, and a run over a fake server that writes every call. No network. |
 | `data/results.json` | The answers, latency and cost measured for the write-up. |
 | `scripts/charts.py` | Renders the tables and charts in the write-up from that file, light and dark. |
 | `diagrams/*.mmd` | Mermaid sources for the flow, policy and router diagrams. |
@@ -81,10 +83,12 @@ A model whose keys are empty is skipped, so one provider is enough to run.
 ```sh
 go test -race ./...   # policy tests, no network
 go run .              # five returns, up to three models, one table each
+go run . -desk produce -repeat 15 -out data/fresh-produce/results-$(date -u +%F).json
+                      # five fresh-produce claims, then 15 timed calls per model
 ```
 
 Exit code 0 when every configured model answered, 1 when one failed, 2 when
-none is configured.
+none is configured, 64 on an unknown `-desk`.
 
 ## License
 
